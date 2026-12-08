@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { dashboardApi } from '../api/dashboard';
 import { contentApi } from '../api/content';
 import { colors, cardShadow, bgGradient, bgLocations } from '../theme/dark';
+import HomeSkeleton from './HomeSkeleton';
 import BottomNavBar from '../components/BottomNavBar';
 import ScheduleScreen from './ScheduleScreen';
 import ProgressScreen from './ProgressScreen';
@@ -150,9 +151,9 @@ export default function HomeScreen() {
 
   if (loading) {
     return (
-      <View style={[s.page, { alignItems: 'center', justifyContent: 'center' }]}>
-        <ActivityIndicator color={colors.gold} />
-      </View>
+      <LinearGradient colors={bgGradient} locations={bgLocations} start={{ x: 0, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ flex: 1 }}>
+        <HomeSkeleton />
+      </LinearGradient>
     );
   }
 
@@ -295,7 +296,7 @@ export default function HomeScreen() {
           </>
         </View>
         {visited.schedule && <View style={page === 'schedule' ? { gap: 20 } : { display: 'none' }}><ScheduleScreen onBack={() => setPage('home')} /></View>}
-        {visited.progress && <View style={page === 'progress' ? { gap: 20 } : { display: 'none' }}><ProgressScreen onBack={() => setPage('home')} /></View>}
+        {visited.progress && <View style={page === 'progress' ? { gap: 20 } : { display: 'none' }}><ProgressScreen onBack={() => setPage('home')} active={page === 'progress'} /></View>}
         {visited.diet && <View style={page === 'diet' ? { gap: 20 } : { display: 'none' }}><DietScreen onBack={() => setPage('home')} /></View>}
         {visited.trainers && <View style={page === 'trainers' ? { gap: 20 } : { display: 'none' }}><TrainersScreen onBack={() => setPage('home')} /></View>}
         {visited.shop && <View style={page === 'shop' ? { gap: 20 } : { display: 'none' }}><MarketplaceScreen bagSignal={bag} onBack={() => setPage('home')} onCartChange={(count, total) => setCart({ count, total })} /></View>}

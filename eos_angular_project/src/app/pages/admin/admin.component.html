@@ -198,7 +198,7 @@
             <p class="adm-muted">{{ rows.length }} total record{{ rows.length === 1 ? '' : 's' }}</p>
           </div>
           <div class="adm-head-actions">
-            <button class="adm-btn adm-btn-primary" (click)="openCreate()">
+            <button *ngIf="!active.noCreate" class="adm-btn adm-btn-primary" (click)="openCreate()">
               <svg class="adm-ic" viewBox="0 0 24 24"><path [attr.d]="icons['plus']"/></svg> Add {{ active.title.slice(0, -1).toLowerCase() }}
             </button>
           </div>

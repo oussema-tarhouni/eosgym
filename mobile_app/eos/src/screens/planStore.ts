@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivePlan, dateKey, parseKey, planStats, workoutOn } from './workoutData';
 import { syncReminders } from './reminders';
+import { trainingApi } from '../api/training';
 import { pushLocalNotif } from './orderNotifs';
 
 const KEY = 'eos.plan.v1';
@@ -17,7 +18,11 @@ function init() {
   AsyncStorage.getItem(KEY)
     .then((raw) => { if (raw) plan = JSON.parse(raw); })
     .catch(() => {})
-    .finally(() => { ready = true; emit(); syncReminders(plan); });
+    .then(() => { ready = true; emit(); syncReminders(plan); })
+    // The server is the source of truth: pull this user's plan (keeps the local copy if offline).
+    .then(() => trainingApi.getPlan())
+    .then((r) => { plan = r.data ?? null; AsyncStorage.setItem(KEY, JSON.stringify(plan)).catch(() => {}); emit(); syncReminders(plan); })
+    .catch(() => {});
 }
 
 function commit(next: ActivePlan | null, resync = true) {
@@ -25,6 +30,7 @@ function commit(next: ActivePlan | null, resync = true) {
   emit();
   (next ? AsyncStorage.setItem(KEY, JSON.stringify(next)) : AsyncStorage.removeItem(KEY)).catch(() => {});
   if (resync) syncReminders(next);
+  (next ? trainingApi.savePlan(next) : trainingApi.deletePlan()).catch(() => {});
 }
 
 export function usePlan() {

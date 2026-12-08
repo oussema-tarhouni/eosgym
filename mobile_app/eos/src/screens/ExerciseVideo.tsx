@@ -7,8 +7,8 @@ import { colors } from '../theme/dark';
 // Fullscreen prop name differs between expo-video versions (allowsFullscreen vs fullscreenOptions); pass both.
 const FULLSCREEN: any = { allowsFullscreen: true, fullscreenOptions: { enable: true } };
 
-export default function ExerciseVideo({ uri, height = 230 }: { uri?: string; height?: number }) {
-  const player = useVideoPlayer(uri ?? null, (p) => { p.loop = true; });
+export default function ExerciseVideo({ uri, height = 230, auto = false }: { uri?: string; height?: number | string; auto?: boolean }) {
+  const player = useVideoPlayer(uri ?? null, (p) => { p.loop = true; if (auto) { p.muted = true; p.play(); } });
   if (!uri) {
     return (
       <View style={[st.box, { height }]}>
@@ -17,7 +17,7 @@ export default function ExerciseVideo({ uri, height = 230 }: { uri?: string; hei
       </View>
     );
   }
-  return <VideoView player={player} style={[st.box, { height }]} nativeControls contentFit="contain" {...FULLSCREEN} />;
+  return <VideoView player={player} style={[st.box, { height }]} nativeControls={!auto} contentFit="contain" {...FULLSCREEN} />;
 }
 
 const st = StyleSheet.create({

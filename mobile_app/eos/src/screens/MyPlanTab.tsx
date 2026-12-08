@@ -12,7 +12,7 @@ import { Chip, ExerciseModal, ui } from './workoutUI';
 
 const TIMES: [number, number][] = [[6, 0], [7, 0], [12, 0], [17, 0], [18, 0], [19, 0], [20, 0], [21, 0]];
 
-export default function MyPlanTab({ onBrowse }: { onBrowse: () => void }) {
+export default function MyPlanTab({ onBrowse, onStart }: { onBrowse: () => void; onStart: () => void }) {
   const { plan, ready } = usePlan();
   const [ex, setEx] = useState<Exercise | null>(null);
   if (!ready) return null;
@@ -163,6 +163,11 @@ export default function MyPlanTab({ onBrowse }: { onBrowse: () => void }) {
               </TouchableOpacity>
             );
           })}
+          {!checked && (
+            <TouchableOpacity style={[ui.primaryBtn, { marginTop: 4 }]} onPress={onStart}>
+              <Text style={ui.primaryText}>Start workout</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity style={[ui.primaryBtn, !!checked && ui.primaryBtnOff, { marginTop: 4 }]} onPress={finish} disabled={!!checked}>
             <Text style={[ui.primaryText, !!checked && { color: colors.goldLight }]}>{checked ? 'Workout checked in' : 'I finished my workout'}</Text>
           </TouchableOpacity>

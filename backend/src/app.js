@@ -20,6 +20,8 @@ const adminGateRoutes = require("./routes/adminGate");
 const contentRoutes = require("./routes/content"); // CHANGED
 const trainersRoutes = require("./routes/trainers");
 const storeRoutes = require("./routes/store"); // CHANGED
+const trainingRoutes = require("./routes/training");
+const dietRoutes = require("./routes/diet");
 const { multerErrorHandler } = require("./middleware/upload");
 
 const app = express();
@@ -50,6 +52,8 @@ app.use("/api/admin-gate", adminGateRoutes);
 app.use("/api/content", contentRoutes); // CHANGED
 app.use("/api/trainers", trainersRoutes);
 app.use("/api/store", storeRoutes); // CHANGED
+app.use("/api/training", trainingRoutes);
+app.use("/api/diet", dietRoutes);
 
 app.use("/api", (req, res) => res.status(404).json({ error: "Route introuvable" }));
 

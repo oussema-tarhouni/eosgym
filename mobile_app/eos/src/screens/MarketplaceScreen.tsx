@@ -2,25 +2,25 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, Pressable, ScrollView, Alert, Image, useWindowDimensions } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { colors, cardShadow } from '../theme/dark';
+import { storeApi } from '../api/store';
 import { addOrderNotif } from './orderNotifs';
 
-type Product = { id: number; name: string; brand: string; price: number; rating: number; reviews: number; category: string; icon: string; stock: boolean; tag?: string; images?: string[] }; // images: add as many photo URLs as you want
+type Product = { id: number; name: string; brand: string; price: number; rating: number; reviews: number; category: string; icon: string; stock: boolean; tag?: string; images?: string[]; description?: string }; // images: add as many photo URLs as you want
 
-// Example data — replace with your API call.
-const PRODUCTS: Product[] = [
-  { id: 1, name: 'Whey Protein 1kg', brand: 'PowerFuel', price: 89, rating: 4.8, reviews: 312, category: 'Supplements', icon: 'package', stock: true, tag: 'Best seller', images: ['https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=800&q=80', 'https://images.unsplash.com/photo-1579722820303-d8e4223a0500?w=800&q=80'], },
-  { id: 2, name: 'Creatine Monohydrate', brand: 'PureLab', price: 49, rating: 4.6, reviews: 198, category: 'Supplements', icon: 'package', stock: true, images: ['https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=800&q=80'], },
-  { id: 3, name: 'Grip Yoga Mat', brand: 'FlexOne', price: 65, rating: 4.7, reviews: 87, category: 'Equipment', icon: 'activity', stock: true, tag: 'New', images: ['https://images.unsplash.com/photo-1520974473983-0aefb6a9be5a?w=800&q=80', 'https://images.unsplash.com/photo-1526403224648-8b3c8aa8d3fd?w=800&q=80', 'https://images.unsplash.com/photo-1599058917212-d750089bc07e?w=800&q=80'] },
-  { id: 4, name: 'Resistance Bands Set', brand: 'FlexOne', price: 29, rating: 4.4, reviews: 64, category: 'Equipment', icon: 'activity', stock: false, images: ['https://images.unsplash.com/photo-1598289431512-b97b0917affc?w=800&q=80', 'https://images.unsplash.com/photo-1599050931443-fc4b0f9a49f2?w=800&q=80', 'https://images.unsplash.com/photo-1603351154351-5f9b7d5f8d49?w=800&q=80'], },
-  { id: 5, name: 'Seamless Leggings', brand: 'Aura', price: 59, rating: 4.9, reviews: 241, category: 'Apparel', icon: 'shopping-bag', stock: true },
-  { id: 6, name: 'Studio Crop Top', brand: 'Aura', price: 35, rating: 4.3, reviews: 52, category: 'Apparel', icon: 'shopping-bag', stock: true },
-  { id: 7, name: 'Electrolyte Drink x12', brand: 'HydraPlus', price: 24, rating: 4.5, reviews: 133, category: 'Drinks', icon: 'droplet', stock: true },
-  { id: 8, name: 'Steel Water Bottle', brand: 'HydraPlus', price: 19, rating: 4.6, reviews: 76, category: 'Drinks', icon: 'droplet', stock: true, tag: 'New' },
-];
-const CATEGORIES = ['All', 'Supplements', 'Equipment', 'Apparel', 'Drinks'];
+const ICONS: Record<string, string> = { Supplements: 'package', Equipment: 'activity', Apparel: 'shopping-bag', Drinks: 'droplet' };
+const toImages = (v?: string | null): string[] => {
+  if (!v) return [];
+  try { const j = JSON.parse(v); if (Array.isArray(j)) return j.filter(Boolean); } catch {}
+  return [v];
+};
+const mapProduct = (r: any): Product => ({
+  id: r.id, name: r.name, brand: 'EOS', price: Number(r.price), rating: 0, reviews: 0,
+  category: r.category || 'Other', icon: ICONS[r.category] || 'package', stock: r.stock > 0,
+  images: toImages(r.image_url), description: r.description || '',
+});
 const SORTS = ['Popular', 'Price: low to high', 'Price: high to low', 'Top rated'];
 const PRICES: { label: string; max: number }[] = [{ label: 'Any', max: Infinity }, { label: '< 30', max: 30 }, { label: '< 60', max: 60 }, { label: '< 100', max: 100 }];
-const desc = (p: Product) =>
+const desc = (p: Product) => p.description ||
   `${p.name} by ${p.brand} is a top pick in our ${p.category.toLowerCase()} range. Made with high quality materials and trusted by our members, it is designed to support your training and recovery every day. Follow the usage instructions on the packaging, store in a cool dry place, and combine it with a balanced diet and regular workouts for the best results.`;
 const Stars = ({ rating }: { rating: number }) => (
   <View style={{ flexDirection: 'row', gap: 2 }}>
@@ -46,6 +46,18 @@ type Props = {
 };
 
 export default function MarketplaceScreen({ onCartChange, onOrderPlaced, bagSignal = 0 }: Props) {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+  const load = () => {
+    setLoading(true);
+    storeApi.products()
+      .then((r) => { setProducts((r.data as any[]).map(mapProduct)); setErr(''); })
+      .catch(() => setErr('Could not load products. Pull to retry.'))
+      .finally(() => setLoading(false));
+  };
+  useEffect(load, []);
+  const CATEGORIES = useMemo(() => ['All', ...Array.from(new Set(products.map((p) => p.category)))], [products]);
   const [q, setQ] = useState('');
   const [focus, setFocus] = useState(false);
   const [cat, setCat] = useState('All');
@@ -67,7 +79,7 @@ export default function MarketplaceScreen({ onCartChange, onOrderPlaced, bagSign
   const [discount, setDiscount] = useState(0);
 
   const list = useMemo(() => {
-    let r = PRODUCTS.filter((p) =>
+    let r = products.filter((p) =>
       (cat === 'All' || p.category === cat) &&
       p.price <= PRICES[price].max &&
       (!inStock || p.stock) &&
@@ -76,13 +88,13 @@ export default function MarketplaceScreen({ onCartChange, onOrderPlaced, bagSign
     else if (sort === SORTS[2]) r = [...r].sort((a, b) => b.price - a.price);
     else if (sort === SORTS[3]) r = [...r].sort((a, b) => b.rating - a.rating);
     return r;
-  }, [q, cat, sort, price, inStock]);
+  }, [products, q, cat, sort, price, inStock]);
 
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
-  const subtotal = PRODUCTS.reduce((a, p) => a + (cart[p.id] || 0) * p.price, 0);
+  const subtotal = products.reduce((a, p) => a + (cart[p.id] || 0) * p.price, 0);
   const ship = subtotal ? SHIPPING : 0;
   const total = Math.round((subtotal * (1 - discount) + ship) * 100) / 100;
-  const bagItems = PRODUCTS.filter((p) => cart[p.id]);
+  const bagItems = products.filter((p) => cart[p.id]);
   const activeFilters = (cat !== 'All' ? 1 : 0) + (sort !== SORTS[0] ? 1 : 0) + (price ? 1 : 0) + (inStock ? 1 : 0);
 
   useEffect(() => { onCartChange?.(count, subtotal); }, [count, subtotal]);
@@ -101,7 +113,15 @@ export default function MarketplaceScreen({ onCartChange, onOrderPlaced, bagSign
   };
   const checkout = () => Alert.alert('Confirm order', `${count} item(s) — ${total} TND`, [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Confirm', onPress: () => {
+    { text: 'Confirm', onPress: async () => {
+      try {
+        await storeApi.checkout(bagItems.map((p) => ({ product_id: p.id, quantity: cart[p.id] })));
+      } catch (e: any) {
+        Alert.alert('Order failed', e?.response?.data?.error || 'Please try again.');
+        load();
+        return;
+      }
+      load();
       const items = bagItems.map((p) => ({ name: p.name, qty: cart[p.id] }));
       addOrderNotif({ items, total });
       onOrderPlaced?.({ items, count, total });
@@ -169,7 +189,7 @@ export default function MarketplaceScreen({ onCartChange, onOrderPlaced, bagSign
           {list.filter((_, i) => i % 2 === 0).map((p) => <Card key={p.id} p={p} />)}
         </View>
       </View>
-      {list.length === 0 && <View style={s.empty}><Feather name="search" size={26} color={colors.grayDim} /><Text style={s.emptyText}>No products match your search.</Text></View>}
+      {list.length === 0 && <View style={s.empty}><Feather name="search" size={26} color={colors.grayDim} /><Text style={s.emptyText}>{loading ? 'Loading products…' : err || 'No products match your search.'}</Text>{!!err && !loading && <TouchableOpacity onPress={load}><Text style={[s.emptyText, { color: colors.goldLight }]}>Retry</Text></TouchableOpacity>}</View>}
 
       {/* Product detail */}
       <Modal visible={!!detail} animationType="slide" statusBarTranslucent onRequestClose={() => setDetail(null)}>

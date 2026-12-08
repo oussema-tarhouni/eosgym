@@ -51,10 +51,23 @@ router.post("/workouts", controller.createWorkout);
 router.put("/workouts/:id", controller.updateWorkout);
 router.delete("/workouts/:id", controller.deleteWorkout);
 
-router.get("/diet-logs", controller.listDietLogs);
-router.post("/diet-logs", controller.createDietLog);
-router.put("/diet-logs/:id", controller.updateDietLog);
-router.delete("/diet-logs/:id", controller.deleteDietLog);
+// Diet: one row per member, calculated from their registration data (see utils/nutrition.js)
+const diet = require("../controllers/diet");
+router.get("/diet-logs", diet.adminList);
+router.put("/diet-logs/:id", diet.adminUpdate);
+router.delete("/diet-logs/:id", diet.adminReset); // back to the registration defaults
+
+const T = require("../models/trainingModel");
+for (const t of ["exercises", "programs", "foods"]) {
+  const h = (fn, code) => async (req, res) => {
+    try { res.status(code || 200).json(await fn(req)); }
+    catch (err) { console.error(`Erreur admin ${t}:`, err); res.status(400).json({ error: err.message || "Erreur serveur" }); }
+  };
+  router.get(`/${t}`, h(() => T.adminList(t)));
+  router.post(`/${t}`, h(async (req) => ({ id: await T.adminCreate(t, req.body) }), 201));
+  router.put(`/${t}/:id`, h(async (req) => { await T.adminUpdate(t, req.params.id, req.body); return { ok: true }; }));
+  router.delete(`/${t}/:id`, h(async (req) => ({ ok: await T.adminDelete(t, req.params.id) })));
+}
 
 router.get("/products", controller.listProducts);
 router.post("/products", upload.single("image"), controller.createProduct);

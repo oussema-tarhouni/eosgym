@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, StyleSheet } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { View, Text, TouchableOpacity, TextInput, StyleSheet, Alert } from 'react-native';
+import { dietApi } from '../api/diet';
 import { colors } from '../theme/dark';
 
 const GOALS = ['cut', 'maintain', 'bulk'] as const;
@@ -14,23 +15,50 @@ const ACTIVITY = [
 ];
 
 export default function DietScreen({ onBack }: { onBack: () => void }) {
+  // Everything is pre-filled from the registration data stored on the server; the member only changes it.
   const [goal, setGoal] = useState<typeof GOALS[number]>('maintain');
   const [sex, setSex] = useState<'male' | 'female'>('male');
-  const [age, setAge] = useState('27');
-  const [height, setHeight] = useState('175');
-  const [weight, setWeight] = useState('72.5');
+  const [age, setAge] = useState('');
+  const [height, setHeight] = useState('');
+  const [weight, setWeight] = useState('');
   const [activity, setActivity] = useState(1.55);
-  const [result, setResult] = useState<{ kcal: number; protein: number; fat: number; carbs: number } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
 
-  const calculate = () => {
+  const load = () => {
+    setLoading(true);
+    dietApi.me()
+      .then(({ data: d }) => {
+        setSex(d.gender === 'female' ? 'female' : 'male');
+        setAge(d.age ? String(d.age) : ''); setHeight(d.height_cm ? String(d.height_cm) : ''); setWeight(d.weight_kg ? String(d.weight_kg) : '');
+        setGoal(d.goal); setActivity(Number(d.activity)); setErr('');
+      })
+      .catch(() => setErr('Could not load your data.'))
+      .finally(() => setLoading(false));
+  };
+  useEffect(load, []);
+
+  // live result from the current values
+  const result = useMemo(() => {
     const a = parseFloat(age), h = parseFloat(height), w = parseFloat(weight);
-    if (!a || !h || !w) return;
+    if (!a || !h || !w) return null;
     const bmr = sex === 'male' ? 10 * w + 6.25 * h - 5 * a + 5 : 10 * w + 6.25 * h - 5 * a - 161;
     const kcal = Math.round(bmr * activity * CAL_MULT[goal]);
     const protein = Math.round(w * PROTEIN_PER_KG[goal]);
     const fat = Math.round((kcal * 0.25) / 9);
     const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
-    setResult({ kcal, protein, fat, carbs });
+    return { kcal, protein, fat, carbs };
+  }, [goal, sex, age, height, weight, activity]);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await dietApi.save({ gender: sex, age: age.trim(), height_cm: height.trim(), weight_kg: weight.trim().replace(',', '.'), goal, activity });
+      Alert.alert('Saved', 'Your data and targets are updated.');
+    } catch (e: any) {
+      Alert.alert('Could not save', e?.response?.data?.error || 'Please try again.');
+    } finally { setSaving(false); }
   };
 
   return (
@@ -70,8 +98,8 @@ export default function DietScreen({ onBack }: { onBack: () => void }) {
           ))}
         </View>
 
-        <TouchableOpacity style={s.saveBtn} onPress={calculate}>
-          <Text style={s.saveBtnText}>Calculate My Macros</Text>
+        <TouchableOpacity style={[s.saveBtn, (saving || loading) && { opacity: 0.6 }]} onPress={save} disabled={saving || loading}>
+          <Text style={s.saveBtnText}>{saving ? 'Saving…' : 'Save changes'}</Text>
         </TouchableOpacity>
       </View>
 
@@ -84,7 +112,7 @@ export default function DietScreen({ onBack }: { onBack: () => void }) {
             <View style={s.macroRow}><Text style={s.macroLabel}>Carbs</Text><Text style={s.macroVal}>{result.carbs} g</Text></View>
           </View>
         ) : (
-          <Text style={s.empty}>Fill in your details and hit calculate to get your daily calorie and macro targets.</Text>
+          <Text style={s.empty}>{loading ? 'Loading your data…' : err || 'Add your age, height and weight to see your daily targets.'}</Text>
         )}
       </View>
     </View>

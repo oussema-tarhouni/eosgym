@@ -2,22 +2,23 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Pressable, Image, StyleSheet } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/dark';
-import { EXERCISES, GROUPS, MUSCLES, Exercise, Group } from './workoutData';
-import { usePlan, useDailyNotice } from './planStore';
+import { EXERCISES, GROUPS, MUSCLES, Exercise, Group, getProgram, getExercise, workoutOn, dateKey } from './workoutData';
+import { useWorkoutData } from './useWorkoutData';
+import { usePlan, useDailyNotice, checkIn } from './planStore';
 import { MUSCLE_IMG } from './muscleImages';
 import { Chip, ExerciseModal, ui } from './workoutUI';
 import ProgramsTab from './ProgramsTab';
 import MyPlanTab from './MyPlanTab';
 import WorkoutSession, { SessionEx } from './WorkoutSession';
 
-// ADAPT to your plan shape: return today's exercises + muscle groups.
 function toSession(plan: any): { title: string; exercises: SessionEx[]; groups: string[] } {
-  const day = plan?.today ?? plan?.days?.[0] ?? plan;
-  const raw: any[] = day?.exercises ?? [];
+  const prog = plan ? getProgram(plan.programId) : undefined;
+  const day = prog ? workoutOn(prog, new Date()) : undefined;
+  const ex = (day?.slots ?? []).map(([id, sets, reps]) => ({ e: getExercise(id), sets, reps }));
   return {
-    title: plan?.name ?? day?.name ?? 'Workout',
-    groups: Array.from(new Set(raw.map((e) => e.group ?? e.part).filter(Boolean))) as string[],
-    exercises: raw.map((e) => ({ name: e.name, sets: e.sets ?? 3, reps: String(e.reps ?? '10'), rest: e.rest ?? 60 })),
+    title: day?.title ?? 'Workout',
+    groups: Array.from(new Set(ex.map((x) => x.e?.group).filter(Boolean))) as string[],
+    exercises: ex.filter((x) => x.e).map((x) => ({ name: x.e!.name, sets: x.sets, reps: x.reps, rest: 60, video: x.e!.video })),
   };
 }
 
@@ -31,6 +32,7 @@ export default function TutorialsScreen() {
   const [run, setRun] = useState(false);
   const sess = useMemo(() => toSession(plan), [plan]);
   useDailyNotice();
+  useWorkoutData();
 
   // Open straight on "My Plan" when the user already has an active program.
   useEffect(() => {
@@ -51,9 +53,10 @@ export default function TutorialsScreen() {
       </View>
 
       {tab === 'Exercises' && <ExercisesTab />}
-      {tab === 'Programs' && <ProgramsTab onStarted={() => { setTab('My Plan'); setRun(true); }} />}
-      {tab === 'My Plan' && <MyPlanTab onBrowse={() => setTab('Programs')} />}
-      <WorkoutSession visible={run} {...sess} onClose={() => setRun(false)} />
+      {tab === 'Programs' && <ProgramsTab onStarted={() => setTab('My Plan')} />}
+      {tab === 'My Plan' && <MyPlanTab onBrowse={() => setTab('Programs')} onStart={() => setRun(true)} />}
+      <WorkoutSession visible={run} {...sess} onClose={() => setRun(false)}
+        onComplete={() => checkIn(dateKey(new Date()), sess.exercises.length, sess.exercises.length)} />
     </View>
   );
 }

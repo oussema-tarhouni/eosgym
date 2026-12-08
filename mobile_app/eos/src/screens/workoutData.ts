@@ -145,7 +145,7 @@ const BASE: Exercise[] = [
   E('russian-twist', 'Russian Twist', 'Core', 'Obliques', 'Bodyweight', 'Intermediate', 'Lean back slightly with your feet raised and rotate your torso from side to side.'),
   E('woodchop', 'Cable Woodchop', 'Core', 'Obliques', 'Cable', 'Intermediate', 'Rotate from high to low across your body using your torso, not your arms.'),
 ];
-export const EXERCISES: Exercise[] = BASE.map((e) => ({ ...e, image: EXERCISE_IMAGES[e.id] ?? e.image }));
+export const EXERCISES: Exercise[] = BASE.map((e) => ({ ...e, video: e.video ?? DEMO, image: EXERCISE_IMAGES[e.id] ?? e.image }));
 
 export const getExercise = (id: string) => EXERCISES.find((e) => e.id === id);
 
@@ -263,4 +263,13 @@ export function weekTip(week: number, weeks: number) {
   if (week === 1) return 'Technique week: choose weights you can control on every rep.';
   if (week === weeks && weeks >= 4) return 'Final week: push for your best sets, then update your program.';
   return 'Add a little weight or one rep whenever you complete all your sets.';
+}
+
+// ───────────── Live data from the database (arrays are updated in place) ─────────────
+const dataSubs = new Set<() => void>();
+export const onWorkoutData = (f: () => void) => { dataSubs.add(f); return () => { dataSubs.delete(f); }; };
+export function setWorkoutData(ex: Exercise[], pr: Program[]) {
+  if (ex.length) EXERCISES.splice(0, EXERCISES.length, ...ex.map((e) => ({ ...e, image: e.image ?? EXERCISE_IMAGES[e.id] })));
+  if (pr.length) PROGRAMS.splice(0, PROGRAMS.length, ...pr);
+  dataSubs.forEach((f) => f());
 }

@@ -11,6 +11,7 @@ interface ResourceDef {
   title: string;
   columns: string[];     // fields shown in table
   fields: FieldDef[];    // fields shown in the add/edit form
+  noCreate?: boolean;    // hide the Add button (rows come from elsewhere)
 }
 
 const RESOURCES: ResourceDef[] = [
@@ -104,14 +105,59 @@ const RESOURCES: ResourceDef[] = [
     ],
   },
   {
-    key: 'diet-logs', title: 'Diet Logs',
-    columns: ['id', 'user_name', 'meal_type', 'description', 'calories', 'logged_at'],
+    key: 'diet-logs', title: 'Diet Logs', noCreate: true,
+    columns: ['id', 'name', 'gender', 'age', 'height_cm', 'weight_kg', 'goal', 'activity', 'kcal', 'protein', 'fat', 'carbs'],
     fields: [
-      { key: 'user_id', label: 'User ID', type: 'number' },
-      { key: 'meal_type', label: 'Meal Type', type: 'select', options: ['breakfast', 'lunch', 'dinner', 'snack'] },
-      { key: 'description', label: 'Description' },
-      { key: 'calories', label: 'Calories', type: 'number' },
-      { key: 'logged_at', label: 'Logged At', type: 'date' },
+      { key: 'gender', label: 'Sex', type: 'select', options: ['male', 'female'] },
+      { key: 'age', label: 'Age', type: 'number' },
+      { key: 'height_cm', label: 'Height (cm)', type: 'number' },
+      { key: 'weight_kg', label: 'Weight (kg)', type: 'number' },
+      { key: 'goal', label: 'Goal', type: 'select', options: ['cut', 'maintain', 'bulk'] },
+      { key: 'activity', label: 'Activity (1.2 sedentary · 1.375 light · 1.55 moderate · 1.725 active · 1.9 very active)', type: 'number' },
+    ],
+  },
+  {
+    key: 'exercises', title: 'Exercises',
+    columns: ['id', 'name', 'grp', 'part', 'equipment', 'level', 'is_active'],
+    fields: [
+      { key: 'name', label: 'Name' },
+      { key: 'grp', label: 'Muscle group', type: 'select', options: ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Legs', 'Core'] },
+      { key: 'part', label: 'Part (e.g. Upper, Mid, Quads)' },
+      { key: 'equipment', label: 'Equipment' },
+      { key: 'level', label: 'Level', type: 'select', options: ['Beginner', 'Intermediate', 'Advanced'] },
+      { key: 'how_to', label: 'How to', type: 'textarea' },
+      { key: 'image_url', label: 'Image URL' },
+      { key: 'video_url', label: 'Portrait video URL (mp4)' },
+      { key: 'is_active', label: 'Active', type: 'checkbox' },
+    ],
+  },
+  {
+    key: 'foods', title: 'Foods',
+    columns: ['id', 'name', 'category', 'kcal', 'protein', 'carbs', 'fat', 'is_active'],
+    fields: [
+      { key: 'name', label: 'Name' },
+      { key: 'category', label: 'Category', type: 'select', options: ['Protein', 'Carbs', 'Fat', 'Dairy', 'Fruit', 'Veg'] },
+      { key: 'kcal', label: 'Calories per 100 g', type: 'number' },
+      { key: 'protein', label: 'Protein per 100 g', type: 'number' },
+      { key: 'carbs', label: 'Carbs per 100 g', type: 'number' },
+      { key: 'fat', label: 'Fat per 100 g', type: 'number' },
+      { key: 'unit_name', label: 'Unit name (egg, slice… optional)' },
+      { key: 'unit_g', label: 'Grams per unit (optional)', type: 'number' },
+      { key: 'is_active', label: 'Active', type: 'checkbox' },
+    ],
+  },
+  {
+    key: 'programs', title: 'Programs',
+    columns: ['id', 'title', 'level', 'weeks', 'tag', 'is_active'],
+    fields: [
+      { key: 'title', label: 'Title' },
+      { key: 'level', label: 'Level', type: 'select', options: ['Beginner', 'Intermediate', 'Advanced', 'Ultimate'] },
+      { key: 'weeks', label: 'Weeks', type: 'number' },
+      { key: 'icon', label: 'Icon (feather name)' },
+      { key: 'tag', label: 'Tag (optional)' },
+      { key: 'description', label: 'Description', type: 'textarea' },
+      { key: 'days', label: 'Days (JSON: [{"wd":0,"title":"Full Body A","focus":"...","slots":[["exercise-id",3,"12"]]}], wd 0=Mon)', type: 'textarea' },
+      { key: 'is_active', label: 'Active', type: 'checkbox' },
     ],
   },
   {
@@ -161,6 +207,9 @@ const ICONS: Record<string, string> = {
   bookings: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 2h6v4H9zM9 14l2 2 4-4',
   workouts: 'M22 12h-4l-3 9L9 3l-3 9H2',
   'diet-logs': 'M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3',
+  exercises: 'M6.5 6.5h11M6.5 17.5h11M3 9v6M6 7v10M18 7v10M21 9v6M9 12h6',
+  foods: 'M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z',
+  programs: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15zM8 7h8M8 11h8',
   products: 'M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0',
   posters: 'M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
   notifications: 'M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0',
@@ -181,7 +230,7 @@ const ICONS: Record<string, string> = {
 
 const NAV_GROUPS: { label: string; items: string[] }[] = [
   { label: 'People',   items: ['users', 'trainers', 'memberships'] },
-  { label: 'Training', items: ['classes', 'class-categories', 'bookings', 'workouts', 'diet-logs'] },
+  { label: 'Training', items: ['classes', 'class-categories', 'bookings', 'workouts', 'exercises', 'programs', 'diet-logs', 'foods'] },
   { label: 'Business', items: ['plans', 'products', 'posters'] },
   { label: 'Messaging', items: ['notifications'] },
 ];
