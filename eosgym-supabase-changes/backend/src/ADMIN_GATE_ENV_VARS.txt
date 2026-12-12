@@ -1,0 +1,4 @@
+# In eos_env.env (DB username/password fields were removed from the gate):
+ADMIN_GATE_USERNAME=changeme
+ADMIN_GATE_PASSWORD=changeme
+ADMIN_SCRIPT_SECRET=changeme

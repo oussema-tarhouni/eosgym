@@ -1,0 +1,22 @@
+# Copy to eos_env.env (never commit the real file).
+# Supabase Dashboard -> Connect -> Transaction pooler (port 6543). URL-encode special characters in the password.
+DATABASE_URL=postgresql://postgres.<project-ref>:<db-password>@aws-0-<region>.pooler.supabase.com:6543/postgres
+
+JWT_SECRET=<long random string>
+JWT_ACCESS_EXPIRES=15m
+JWT_REFRESH_EXPIRES=30d
+
+ADMIN_GATE_USERNAME=
+ADMIN_GATE_PASSWORD=
+ADMIN_SCRIPT_SECRET=
+BACKEND_URL=
+FRONTEND_URL=
+FRONTEND_ORIGINS=http://localhost:4200
+APP_BASE_URL=http://localhost:4200
+PORT=3000
+NODE_ENV=development
+
+RESEND_API_KEY=
+EMAIL_FROM=
+EMAIL_USER=
+EMAIL_PASS=
